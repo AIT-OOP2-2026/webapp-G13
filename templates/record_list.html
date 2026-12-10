@@ -19,6 +19,7 @@
                 <th>&nbsp;</th>
                 <th>ユーザー</th>
                 <th>製品</th>
+                <th>トレーニング時間</th>      <!-- 追加 -->
                 <th>記録日</th>
             </tr>
         </thead>
@@ -28,6 +29,7 @@
                 <td><a href="{{ url_for('record.edit', record_id=record.id) }}">編集</a></td>
                 <td>{{ record.user.name }}</td>
                 <td>{{ record.product.name }}</td>
+                <td>{{ record.minutes }} 分</td>   <!-- 追加 -->
                 <td>{{ record.record_date }}</td>
             </tr>
             {% endfor %}

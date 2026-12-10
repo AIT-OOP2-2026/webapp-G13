@@ -17,10 +17,11 @@ def add():
     if request.method == 'POST':
         user_id = request.form['user_id']
         product_id = request.form['product_id']
+        minutes = request.form['minutes']
         record_date = datetime.now()
-        Record.create(user=user_id, product=product_id, record_date=record_date)
+        Record.create(user=user_id, product=product_id, record_date=record_date, minutes=minutes)
         return redirect(url_for('record.list'))
-    
+
     users = User.select()
     products = Product.select()
     return render_template('record_add.html', users=users, products=products)
@@ -35,6 +36,7 @@ def edit(record_id):
     if request.method == 'POST':
         record.user = request.form['user_id']
         record.product = request.form['product_id']
+        record.minutes = request.form['minutes']
         record.save()
         return redirect(url_for('record.list'))
 

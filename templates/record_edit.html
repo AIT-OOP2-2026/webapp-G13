@@ -28,6 +28,9 @@
                 {% endfor %}
             </select>
         </label><br>
+                <label>トレーニング時間（分）: 
+            <input type="number" name="minutes" min="1" value="{{ record.minutes }}" required>
+        </label><br>
         <button type="submit">保存</button>
     </form>
 </body>
