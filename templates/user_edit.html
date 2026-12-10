@@ -14,8 +14,14 @@
     </ul>
 
     <form action="{{ url_for('user.edit', user_id=user.id) }}" method="post">
-        <label>名前: <input type="text" name="name" value="{{ user.name }}" required></label><br>
-        <label>年齢: <input type="number" name="age" value="{{ user.age }}" required></label><br>
+        {% if errors %}
+        <ul class="errors" role="alert">
+            {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        <label>ID: <input type="number" value="{{ user.id }}" step="1" readonly></label><br>
+        <label>名前: <input type="text" name="name" value="{{ form_data.get('name', '') }}" required></label><br>
+        <label>年齢: <input type="number" name="age" value="{{ form_data.get('age', '') }}" step="1" required></label><br>
         <button type="submit">保存</button>
     </form>
 </body>
