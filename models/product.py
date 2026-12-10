@@ -3,7 +3,7 @@ from .db import db
 
 class Product(Model):
     name = CharField()
-    price = DecimalField()
+    calories_per_minute = DecimalField()
 
     class Meta:
         database = db
