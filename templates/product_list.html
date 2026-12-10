@@ -9,24 +9,26 @@
     <h1>{{ title }}</h1>
     <ul class="breadcrumb">
         <li><a href="{{ url_for('index') }}">HOME</a></li>
-        <li><a href="{{ url_for('product.list') }}">製品一覧</a></li>
+        <li><a href="{{ url_for('product.list') }}">器具一覧</a></li>
 
     </ul>
-    <a href="{{ url_for('product.add') }}">新規製品追加</a>
+    <a href="{{ url_for('product.add') }}">新規器具追加</a>
     <table>
         <thead>
             <tr>
                 <th>&nbsp;</th>
-                <th>製品名</th>
-                <th>価格</th>
+                <th>ID</th>
+                <th>器具名</th>
+                <th>1分あたりの平均消費カロリー（kcal）</th>
             </tr>
         </thead>
         <tbody>
             {% for product in items %}
             <tr>
                 <td><a href="{{ url_for('product.edit', product_id=product.id) }}">編集</a></td>
+                <td>{{ product.id }}</td>
                 <td>{{ product.name }}</td>
-                <td>{{ product.price }}</td>
+                <td>{{ product.calories_per_minute }}</td>
             </tr>
             {% endfor %}
         </tbody>
