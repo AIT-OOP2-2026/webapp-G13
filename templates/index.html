@@ -15,7 +15,7 @@
     </ul>
   
     <h2>集計記録</h2>
-  
+    
     <!-- 年齢別の平均消費カロリー -->
     <div style="max-width: 760px; margin-top: 2rem;">
         <h2 style="margin-bottom: 0.75rem;">年齢別の平均消費カロリー</h2>
@@ -23,6 +23,14 @@
             グラフを読み込んでいます…
         </p>
         <canvas id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></canvas>
+    </div>
+    
+    <h3>トレーニング器具の使用時間ランキング</h3>
+    <div style="width: 400px;">
+        <canvas id="productChart"
+            data-labels='{{ usage_times.keys() | list | tojson }}'
+            data-times='{{ usage_times.values() | list | tojson }}'>
+        </canvas>
     </div>
 
     <h3>月別の利用者数（過去1年）</h3>
@@ -132,6 +140,21 @@
             document.getElementById('calorieStatus').textContent =
                 `グラフを読み込めませんでした: ${error.message}`;
             console.error(error);
+        });
+    </script>
+  
+    <script>
+        const ctx = document.getElementById('productChart');
+
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: JSON.parse(ctx.dataset.labels),
+                datasets: [{
+                    label: '使用時間（分）',
+                    data: JSON.parse(ctx.dataset.times)
+                }]
+            }
         });
     </script>
   

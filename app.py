@@ -1,5 +1,5 @@
 from flask import Flask, render_template
-from models import initialize_database
+from models import initialize_database, Product, Record
 from routes import blueprints
 
 from datetime import datetime
@@ -20,6 +20,7 @@ def index():
     return render_template(
         'index.html',
         monthly_users=users_by_month(),
+        usage_times=get_product_usage()
     )
 
 # 過去12か月の月別利用者数を取得する関数
@@ -47,6 +48,19 @@ def users_by_month():
 
     # 3. 集めたIDの数 = その月の利用者数
     return {key: len(user_ids) for key, user_ids in users_in_month.items()}
+
+# 器具ごとの使用時間を集計する関数
+def get_product_usage():
+    usage_times = {}
+
+    for product in Product.select():
+        usage_times[product.name] = 0
+
+    for record in Record.select().join(Product):
+        usage_times[record.product.name] += record.minutes
+
+    return dict(sorted(usage_times.items(), key=lambda x: x[1], reverse=True))
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)
