@@ -13,8 +13,9 @@
       <li><a href="{{ url_for('product.list') }}">器具</a></li>
       <li><a href="{{ url_for('record.list') }}">記録</a></li>
     </ul>
-
-
+  
+    <h2>集計記録</h2>
+  
     <!-- 年齢別の平均消費カロリー -->
     <div style="max-width: 760px; margin-top: 2rem;">
         <h2 style="margin-bottom: 0.75rem;">年齢別の平均消費カロリー</h2>
@@ -24,6 +25,9 @@
         <canvas id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></canvas>
     </div>
 
+    <h3>月別の利用者数（過去1年）</h3>
+    <canvas id="monthlyUsersChart"></canvas>
+  
     <script>
         const ageGroups = ['10代', '20代', '30代', '40代', '50代', '60代以上'];
         const chartColors = [
@@ -130,7 +134,23 @@
             console.error(error);
         });
     </script>
-
-
+  
+    <script>
+        new Chart(document.getElementById('monthlyUsersChart'), {
+            type: 'line',
+            data: {
+                labels: {{ monthly_users.keys() | list | tojson }},
+                datasets: [{
+                    label: '利用者数（人）',
+                    data: {{ monthly_users.values() | list | tojson }}
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    </script>
 </body>
 </html>
