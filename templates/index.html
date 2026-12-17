@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>トレーニング記録管理システム</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <h1>トレーニング記録管理システム</h1>
@@ -13,5 +14,25 @@
       <li><a href="{{ url_for('record.list') }}">記録</a></li>
     </ul>
     <h2>集計記録</h2>
+
+    <h3>月別の利用者数（過去1年）</h3>
+    <canvas id="monthlyUsersChart"></canvas>
+    <script>
+        new Chart(document.getElementById('monthlyUsersChart'), {
+            type: 'line',
+            data: {
+                labels: {{ monthly_users.keys() | list | tojson }},
+                datasets: [{
+                    label: '利用者数（人）',
+                    data: {{ monthly_users.values() | list | tojson }}
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    </script>
 </body>
 </html>
