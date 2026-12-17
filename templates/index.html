@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>トレーニング記録管理システム</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 </head>
 <body>
     <h1>トレーニング記録管理システム</h1>
@@ -12,9 +13,19 @@
       <li><a href="{{ url_for('product.list') }}">器具</a></li>
       <li><a href="{{ url_for('record.list') }}">記録</a></li>
     </ul>
+  
     <h2>集計記録</h2>
-     <h3>トレーニング器具の使用時間ランキング</h3>
-
+    
+    <!-- 年齢別の平均消費カロリー -->
+    <div style="max-width: 760px; margin-top: 2rem;">
+        <h2 style="margin-bottom: 0.75rem;">年齢別の平均消費カロリー</h2>
+        <p id="calorieStatus" style="color: #666; font-size: 0.9rem;">
+            グラフを読み込んでいます…
+        </p>
+        <canvas id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></canvas>
+    </div>
+    
+    <h3>トレーニング器具の使用時間ランキング</h3>
     <div style="width: 400px;">
         <canvas id="productChart"
             data-labels='{{ usage_times.keys() | list | tojson }}'
@@ -22,8 +33,116 @@
         </canvas>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <h3>月別の利用者数（過去1年）</h3>
+    <canvas id="monthlyUsersChart"></canvas>
+  
+    <script>
+        const ageGroups = ['10代', '20代', '30代', '40代', '50代', '60代以上'];
+        const chartColors = [
+            '#e76f51', '#f4a261', '#e9c46a',
+            '#8ab17d', '#2a9d8f', '#457b9d'
+        ];
 
+        function ageToGroup(age) {
+            if (age < 10) return null;
+            if (age < 20) return '10代';
+            if (age < 30) return '20代';
+            if (age < 40) return '30代';
+            if (age < 50) return '40代';
+            if (age < 60) return '50代';
+            return '60代以上';
+        }
+
+        function parseDocument(html) {
+            return new DOMParser().parseFromString(html, 'text/html');
+        }
+
+        async function fetchDocument(url) {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`${url} の取得に失敗しました (${response.status})`);
+            }
+            return parseDocument(await response.text());
+        }
+
+        function renderChart(values) {
+            const canvas = document.getElementById('caloriesChart');
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: ageGroups,
+                    datasets: [{
+                        label: '平均消費カロリー (kcal)',
+                        data: values,
+                        backgroundColor: chartColors,
+                        borderColor: chartColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '平均消費カロリー (kcal)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadAgeCalorieAverages() {
+            const [usersDoc, recordsDoc] = await Promise.all([
+                fetchDocument("{{ url_for('user.list') }}"),
+                fetchDocument("{{ url_for('record.list') }}")
+            ]);
+            const totals = Object.fromEntries(ageGroups.map((group) => [group, 0]));
+            const counts = Object.fromEntries(ageGroups.map((group) => [group, 0]));
+            const ageByName = new Map();
+
+            usersDoc.querySelectorAll('table tbody tr').forEach((row) => {
+                const cells = Array.from(row.querySelectorAll('td'), (cell) => cell.textContent.trim());
+                if (cells.length < 4) return;
+                const age = Number.parseInt(cells[3], 10);
+                const group = ageToGroup(age);
+                if (group) {
+                    ageByName.set(cells[2], group);
+                    counts[group] += 1;
+                }
+            });
+
+            recordsDoc.querySelectorAll('table tbody tr').forEach((row) => {
+                const cells = Array.from(row.querySelectorAll('td'), (cell) => cell.textContent.trim());
+                if (cells.length < 5) return;
+                const group = ageByName.get(cells[1]);
+                const calories = Number.parseFloat(cells[4]);
+                if (group && Number.isFinite(calories)) totals[group] += calories;
+            });
+
+            const values = ageGroups.map((group) =>
+                counts[group] ? Math.round((totals[group] / counts[group]) * 10) / 10 : 0
+            );
+            renderChart(values);
+            document.getElementById('calorieStatus').textContent =
+                '登録済みの記録から、ユーザー1人あたりの平均消費カロリーを表示しています。';
+        }
+
+        loadAgeCalorieAverages().catch((error) => {
+            document.getElementById('calorieStatus').textContent =
+                `グラフを読み込めませんでした: ${error.message}`;
+            console.error(error);
+        });
+    </script>
+  
     <script>
         const ctx = document.getElementById('productChart');
 
@@ -35,6 +154,24 @@
                     label: '使用時間（分）',
                     data: JSON.parse(ctx.dataset.times)
                 }]
+            }
+        });
+    </script>
+  
+    <script>
+        new Chart(document.getElementById('monthlyUsersChart'), {
+            type: 'line',
+            data: {
+                labels: {{ monthly_users.keys() | list | tojson }},
+                datasets: [{
+                    label: '利用者数（人）',
+                    data: {{ monthly_users.values() | list | tojson }}
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
             }
         });
     </script>
