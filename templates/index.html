@@ -13,10 +13,148 @@
       <li><a href="{{ url_for('product.list') }}">器具</a></li>
       <li><a href="{{ url_for('record.list') }}">記録</a></li>
     </ul>
+  
     <h2>集計記録</h2>
+  
+    <!-- 年齢別の平均消費カロリー -->
+    <div style="max-width: 760px; margin-top: 2rem;">
+        <h2 style="margin-bottom: 0.75rem;">年齢別の平均消費カロリー</h2>
+        <p id="calorieStatus" style="color: #666; font-size: 0.9rem;">
+            グラフを読み込んでいます…
+        </p>
+        <div id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></div>
+    </div>
 
     <h3>月別の利用者数（過去1年）</h3>
     <canvas id="monthlyUsersChart"></canvas>
+  
+    <script>
+        const ageGroups = ['10代', '20代', '30代', '40代', '50代', '60代以上'];
+        const chartColors = [
+            '#e76f51', '#f4a261', '#e9c46a',
+            '#8ab17d', '#2a9d8f', '#457b9d'
+        ];
+
+        function ageToGroup(age) {
+            if (age < 10) return null;
+            if (age < 20) return '10代';
+            if (age < 30) return '20代';
+            if (age < 40) return '30代';
+            if (age < 50) return '40代';
+            if (age < 60) return '50代';
+            return '60代以上';
+        }
+
+        function parseDocument(html) {
+            return new DOMParser().parseFromString(html, 'text/html');
+        }
+
+        async function fetchDocument(url) {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`${url} の取得に失敗しました (${response.status})`);
+            }
+            return parseDocument(await response.text());
+        }
+
+        function renderChart(values) {
+            const width = 760;
+            const height = 340;
+            const left = 105;
+            const right = 35;
+            const top = 25;
+            const rowHeight = 45;
+            const plotWidth = width - left - right;
+            const maxValue = Math.max(10, Math.ceil(Math.max(...values) / 10) * 10);
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+            svg.setAttribute('width', '100%');
+            svg.setAttribute('role', 'img');
+            svg.setAttribute('aria-label', '年齢別の平均消費カロリー（kcal）');
+            svg.style.display = 'block';
+
+            function addSvgElement(tag, attributes, text) {
+                const element = document.createElementNS(svg.namespaceURI, tag);
+                Object.entries(attributes).forEach(([name, value]) => {
+                    element.setAttribute(name, value);
+                });
+                if (text !== undefined) element.textContent = text;
+                svg.appendChild(element);
+            }
+
+            for (let tick = 0; tick <= maxValue; tick += maxValue / 5) {
+                const x = left + (tick / maxValue) * plotWidth;
+                addSvgElement('line', {
+                    x1: x, y1: top - 8, x2: x, y2: top + rowHeight * ageGroups.length - 10,
+                    stroke: '#ddd', 'stroke-width': 1
+                });
+                addSvgElement('text', {
+                    x, y: height - 12, fill: '#555', 'font-size': 12, 'text-anchor': 'middle'
+                }, Number(tick.toFixed(1)).toString());
+            }
+
+            values.forEach((value, index) => {
+                const y = top + index * rowHeight;
+                const barWidth = (value / maxValue) * plotWidth;
+                addSvgElement('text', {
+                    x: left - 12, y: y + 18, fill: '#333', 'font-size': 14, 'text-anchor': 'end'
+                }, ageGroups[index]);
+                addSvgElement('rect', {
+                    x: left, y, width: Math.max(barWidth, value === 0 ? 1 : 0), height: 25,
+                    rx: 3, fill: chartColors[index]
+                });
+                addSvgElement('text', {
+                    x: left + barWidth + 7, y: y + 18, fill: '#333', 'font-size': 12
+                }, `${value} kcal`);
+            });
+
+            const chart = document.getElementById('caloriesChart');
+            chart.replaceChildren(svg);
+        }
+
+        async function loadAgeCalorieAverages() {
+            const [usersDoc, recordsDoc] = await Promise.all([
+                fetchDocument("{{ url_for('user.list') }}"),
+                fetchDocument("{{ url_for('record.list') }}")
+            ]);
+            const totals = Object.fromEntries(ageGroups.map((group) => [group, 0]));
+            const counts = Object.fromEntries(ageGroups.map((group) => [group, 0]));
+            const ageByName = new Map();
+
+            usersDoc.querySelectorAll('table tbody tr').forEach((row) => {
+                const cells = Array.from(row.querySelectorAll('td'), (cell) => cell.textContent.trim());
+                if (cells.length < 4) return;
+                const age = Number.parseInt(cells[3], 10);
+                const group = ageToGroup(age);
+                if (group) {
+                    ageByName.set(cells[2], group);
+                    counts[group] += 1;
+                }
+            });
+
+            recordsDoc.querySelectorAll('table tbody tr').forEach((row) => {
+                const cells = Array.from(row.querySelectorAll('td'), (cell) => cell.textContent.trim());
+                if (cells.length < 5) return;
+                const group = ageByName.get(cells[1]);
+                const calories = Number.parseFloat(cells[4]);
+                if (group && Number.isFinite(calories)) totals[group] += calories;
+            });
+
+            const values = ageGroups.map((group) =>
+                counts[group] ? Math.round((totals[group] / counts[group]) * 10) / 10 : 0
+            );
+            renderChart(values);
+            document.getElementById('calorieStatus').textContent =
+                '登録済みの記録から、ユーザー1人あたりの平均消費カロリーを表示しています。';
+        }
+
+        loadAgeCalorieAverages().catch((error) => {
+            document.getElementById('calorieStatus').textContent =
+                `グラフを読み込めませんでした: ${error.message}`;
+            console.error(error);
+        });
+    </script>
+  
     <script>
         new Chart(document.getElementById('monthlyUsersChart'), {
             type: 'line',
