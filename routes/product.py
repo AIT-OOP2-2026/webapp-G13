@@ -7,12 +7,12 @@ product_bp = Blueprint('product', __name__, url_prefix='/products')
 
 @product_bp.route('/')
 def list():
-    if Product.select().count() == 0:
-        Product.create(name="ベンチプレス", calories_per_minute=5.0)
-        Product.create(name="ランニングマシン", calories_per_minute=8.0)
-        Product.create(name="フィットネスバイク", calories_per_minute=7.0)
-        Product.create(name="ストレッチマット", calories_per_minute=2.5)
-        Product.create(name="サンドバッグ", calories_per_minute=9.0)
+    # if Product.select().count() == 0:
+    #     Product.create(name="ベンチプレス", calories_per_minute=5.0)
+    #     Product.create(name="ランニングマシン", calories_per_minute=8.0)
+    #     Product.create(name="フィットネスバイク", calories_per_minute=7.0)
+    #     Product.create(name="ストレッチマット", calories_per_minute=2.5)
+    #     Product.create(name="サンドバッグ", calories_per_minute=9.0)
 
     products = Product.select()
     return render_template('product_list.html', title='器具一覧', items=products)

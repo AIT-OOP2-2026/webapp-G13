@@ -8,7 +8,20 @@ record_bp = Blueprint('record', __name__, url_prefix='/records')
 
 @record_bp.route('/')
 def list():
-    # 記録にはユーザーと器具が必要なので、先に作る（1件もないときだけ）    
+    # 記録にはユーザーと器具が必要なので、先に作る（1件もないときだけ）   
+    if User.select().count() == 0:
+        User.create(name="愛工 太郎", age=19)
+        User.create(name="鈴木 花子", age=20)
+        User.create(name="佐藤 次郎", age=22)
+        User.create(name="田中 三郎", age=35)
+        User.create(name="高橋 良子", age=48) 
+
+    if Product.select().count() == 0:
+        Product.create(name="ベンチプレス", calories_per_minute=5.0)
+        Product.create(name="ランニングマシン", calories_per_minute=8.0)
+        Product.create(name="フィットネスバイク", calories_per_minute=7.0)
+        Product.create(name="ストレッチマット", calories_per_minute=2.5)
+        Product.create(name="サンドバッグ", calories_per_minute=9.0)
 
     # user=ユーザーのID、product=器具のID（上で作った順に 1, 2, 3, …）
     if Record.select().count() == 0:
