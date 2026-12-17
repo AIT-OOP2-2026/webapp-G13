@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>トレーニング記録管理システム</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 </head>
 <body>
     <h1>トレーニング記録管理システム</h1>
@@ -20,7 +21,7 @@
         <p id="calorieStatus" style="color: #666; font-size: 0.9rem;">
             グラフを読み込んでいます…
         </p>
-        <div id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></div>
+        <canvas id="caloriesChart" role="img" aria-label="年齢別の平均消費カロリー"></canvas>
     </div>
 
     <script>
@@ -53,58 +54,38 @@
         }
 
         function renderChart(values) {
-            const width = 760;
-            const height = 340;
-            const left = 105;
-            const right = 35;
-            const top = 25;
-            const rowHeight = 45;
-            const plotWidth = width - left - right;
-            const maxValue = Math.max(10, Math.ceil(Math.max(...values) / 10) * 10);
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-            svg.setAttribute('width', '100%');
-            svg.setAttribute('role', 'img');
-            svg.setAttribute('aria-label', '年齢別の平均消費カロリー（kcal）');
-            svg.style.display = 'block';
-
-            function addSvgElement(tag, attributes, text) {
-                const element = document.createElementNS(svg.namespaceURI, tag);
-                Object.entries(attributes).forEach(([name, value]) => {
-                    element.setAttribute(name, value);
-                });
-                if (text !== undefined) element.textContent = text;
-                svg.appendChild(element);
-            }
-
-            for (let tick = 0; tick <= maxValue; tick += maxValue / 5) {
-                const x = left + (tick / maxValue) * plotWidth;
-                addSvgElement('line', {
-                    x1: x, y1: top - 8, x2: x, y2: top + rowHeight * ageGroups.length - 10,
-                    stroke: '#ddd', 'stroke-width': 1
-                });
-                addSvgElement('text', {
-                    x, y: height - 12, fill: '#555', 'font-size': 12, 'text-anchor': 'middle'
-                }, Number(tick.toFixed(1)).toString());
-            }
-
-            values.forEach((value, index) => {
-                const y = top + index * rowHeight;
-                const barWidth = (value / maxValue) * plotWidth;
-                addSvgElement('text', {
-                    x: left - 12, y: y + 18, fill: '#333', 'font-size': 14, 'text-anchor': 'end'
-                }, ageGroups[index]);
-                addSvgElement('rect', {
-                    x: left, y, width: Math.max(barWidth, value === 0 ? 1 : 0), height: 25,
-                    rx: 3, fill: chartColors[index]
-                });
-                addSvgElement('text', {
-                    x: left + barWidth + 7, y: y + 18, fill: '#333', 'font-size': 12
-                }, `${value} kcal`);
+            const canvas = document.getElementById('caloriesChart');
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: ageGroups,
+                    datasets: [{
+                        label: '平均消費カロリー (kcal)',
+                        data: values,
+                        backgroundColor: chartColors,
+                        borderColor: chartColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '平均消費カロリー (kcal)'
+                            }
+                        }
+                    }
+                }
             });
-
-            const chart = document.getElementById('caloriesChart');
-            chart.replaceChildren(svg);
         }
 
         async function loadAgeCalorieAverages() {
