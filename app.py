@@ -39,14 +39,15 @@ def users_by_month():
             month = 12
 
     # 2. 月ごとに、記録したユーザーのIDを集める（set なので同じIDは1つにまとまる）
-    users_in_month = {key: set() for key in months}
+    #users_in_month = {key: set() for key in months}
+    count_in_month = {key: set() for key in months}
     for record in Record.select():
         key = f"{record.record_date.year}/{record.record_date.month:02d}"
-        if key in users_in_month:
-            users_in_month[key].add(record.user.id)
+        if key in count_in_month:
+            count_in_month[key].add(record.user.id)
 
     # 3. 集めたIDの数 = その月の利用者数
-    return {key: len(user_ids) for key, user_ids in users_in_month.items()}
+    return {key: len(user_ids) for key, user_ids in count_in_month.items()}
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)
