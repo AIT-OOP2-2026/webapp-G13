@@ -48,6 +48,13 @@ def _validate_user_form(include_id=False):
 
 @user_bp.route('/')
 def list():
+    # if User.select().count() == 0:
+    #     User.create(name="愛工 太郎", age=19)
+    #     User.create(name="鈴木 花子", age=20)
+    #     User.create(name="佐藤 次郎", age=22)
+    #     User.create(name="田中 三郎", age=35)
+    #     User.create(name="高橋 良子", age=48)
+
     users = User.select()
     return render_template('user_list.html', title='ユーザー一覧', items=users)
 
